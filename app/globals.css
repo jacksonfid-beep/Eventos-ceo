@@ -1,0 +1,333 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import './ticket-public.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    color-scheme: dark;
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    background: #020617;
+  }
+}
+
+.ticket-poster {
+  background:
+    radial-gradient(ellipse at 88% 5%, rgba(251, 191, 36, .25), transparent 35%),
+    radial-gradient(ellipse at 8% 100%, rgba(192, 38, 112, .30), transparent 40%),
+    linear-gradient(132deg, #0c1224 0%, #1d2945 55%, #3e2140 100%);
+  isolation: isolate;
+  color: #fff;
+}
+.ticket-glow {
+  position: absolute;
+  z-index: 0;
+  width: 15rem;
+  height: 15rem;
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.ticket-glow::before,
+.ticket-glow::after {
+  position: absolute;
+  inset: 1.2rem;
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 50%;
+  content: "";
+}
+.ticket-glow::after { inset: 2.4rem; }
+.ticket-glow-one { top: -9rem; right: -4rem; }
+.ticket-glow-two { bottom: -12rem; left: 28%; width: 18rem; height: 18rem; opacity: .6; }
+.ticket-poster-content { position: relative; }
+.ticket-kicker {
+  color: #fcd98a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .2em;
+  line-height: 1.4;
+}
+.ticket-brand-name {
+  color: rgba(255, 255, 255, .76);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .03em;
+}
+.ticket-status { color: #a7f3d0; }
+.ticket-preview-status { color: #fde68a; }
+.ticket-title { color: #fff; text-wrap: balance; }
+.ticket-meta-card { backdrop-filter: blur(8px); }
+.ticket-meta-label {
+  color: rgba(255, 255, 255, .56);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.ticket-meta-value {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.ticket-perforation { height: 1px; background: #f8f6f0; }
+.ticket-perforation-line { width: 100%; border-top: 1px dashed #cbd5e1; }
+.ticket-cutout {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #0f172a;
+  transform: translateY(-50%);
+}
+.ticket-cutout-left { left: -14px; }
+.ticket-cutout-right { right: -14px; }
+.ticket-stub-label {
+  color: #8b95a6;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.ticket-holder { color: #172033; overflow-wrap: anywhere; }
+.ticket-holder-sub { color: #667085; }
+.ticket-stub-value { color: #253149; font-size: 11px; font-weight: 700; }
+.ticket-code { color: #172033; }
+.ticket-demo-tag { white-space: nowrap; }
+.ticket-instruction { color: #667085; }
+
+@media print {
+  .ticket-card {
+    overflow: hidden !important;
+    border: 1px solid #d7dce5 !important;
+    border-radius: 16px !important;
+    background: #f8f6f0 !important;
+    box-shadow: none !important;
+    color: #172033 !important;
+  }
+  .ticket-poster {
+    background: #101a31 !important;
+    color: #fff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .ticket-kicker { color: #fcd98a !important; }
+  .ticket-preview-status { color: #fde68a !important; }
+  .ticket-brand-name,
+  .ticket-title,
+  .ticket-meta-value { color: #fff !important; }
+  .ticket-meta-label { color: #d1d5db !important; }
+  .ticket-meta-card { background: rgba(255, 255, 255, .08) !important; }
+  .ticket-perforation { background: #f8f6f0 !important; }
+  .ticket-perforation-line { border-color: #a8b0be !important; }
+  .ticket-cutout { background: #fff !important; }
+  .ticket-holder,
+  .ticket-stub-value,
+  .ticket-code { color: #172033 !important; }
+  .ticket-holder-sub,
+  .ticket-instruction { color: #475569 !important; }
+  .ticket-stub-label { color: #64748b !important; }
+  .ticket-code-row { background: #fff !important; border-color: #d7dce5 !important; }
+  .ticket-demo-tag { background: #fff7df !important; color: #854d0e !important; }
+}
+
+@media print {
+  @page { size: auto; margin: 12mm; }
+  html,
+  body {
+    min-height: 0 !important;
+    background: #fff !important;
+    color: #0f172a !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body * { visibility: hidden !important; }
+  .print-document,
+  .print-document * { visibility: visible !important; }
+  .print-document {
+    position: fixed !important;
+    inset: 0 auto auto 0 !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: #fff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+  .print-document * { box-shadow: none !important; }
+  .print-document .bg-slate-900,
+  .print-document .bg-slate-950,
+  .print-document .bg-slate-950\/60 { background: #fff !important; }
+  .print-document .text-white,
+  .print-document .text-slate-100,
+  .print-document .text-slate-200,
+  .print-document .text-slate-300 { color: #0f172a !important; }
+  .print-document .text-slate-400,
+  .print-document .text-slate-500,
+  .print-document .text-slate-600 { color: #475569 !important; }
+  .print-document .text-amber-300,
+  .print-document .text-amber-400 { color: #92400e !important; }
+  .print-document .text-emerald-300 { color: #166534 !important; }
+  .print-document .border-slate-800,
+  .print-document .border-slate-700,
+  .print-document .border-dashed { border-color: #cbd5e1 !important; }
+  .print-hide { display: none !important; }
+  .ticket-voucher { break-inside: avoid; }
+}
