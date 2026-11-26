@@ -12,7 +12,7 @@ export function getPool(): Pool {
       max: Number(process.env.PG_POOL_MAX ?? 8),
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
-      ssl: process.env.PG_SSL === 'disable' ? undefined : process.env.NODE_ENV === 'production' ? { rejectUnauthorized: true } : undefined,
+      ssl: process.env.PG_SSL === 'disable' ? undefined : process.env.PG_SSL === 'no-verify' ? { rejectUnauthorized: false } : process.env.NODE_ENV === 'production' ? { rejectUnauthorized: true } : undefined, ,
     })
   }
   return pool
