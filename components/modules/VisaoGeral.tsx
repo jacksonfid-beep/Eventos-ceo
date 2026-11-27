@@ -12,8 +12,8 @@ type DashboardData = {
 
 const brl = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const number = (value: number) => value.toLocaleString('pt-BR')
-const shortDate = (value: string) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(`${value}T12:00:00-03:00`))
-const dateTime = (value: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(value))
+const shortDate = (value: string) => { if (!value) return "—"; const d = new Date(value.length === 10 ? value + "T12:00:00-03:00" : value); return isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(d) }
+const dateTime = (value: string) => { const d = new Date(value); return isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(d) }
 
 export function VisaoGeral() {
   const [data, setData] = useState<DashboardData | null>(null)
