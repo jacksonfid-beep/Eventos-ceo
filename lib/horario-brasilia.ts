@@ -185,5 +185,5 @@ export function formatBrasiliaDateTime(
     minute: '2-digit',
     ...options,
     timeZone: TIME_ZONE,
-  }).format(new Date(epoch));
+  }).format(new Date(Number.isFinite(epoch) ? epoch : 0));
 }
