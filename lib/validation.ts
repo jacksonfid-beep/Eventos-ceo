@@ -33,3 +33,18 @@ export function isValidCnpj(value: unknown): boolean {
 export function isUuid(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
 }
+
+/** CPF matematicamente válido e aleatório, usado só em compras de eventos de teste. */
+export function generateTestCpf(random: () => number = Math.random): string {
+  const base = Array.from({ length: 9 }, () => Math.min(9, Math.max(0, Math.floor(random() * 10))))
+  // CPFs de dígitos repetidos são inválidos: altera o último dígito base, sem laço.
+  if (base.every((digit) => digit === base[0])) base[8] = (base[8] + 1) % 10
+  const check = (digits: number[]) => {
+    const sum = digits.reduce((total, digit, index) => total + digit * (digits.length + 1 - index), 0)
+    const remainder = (sum * 10) % 11
+    return remainder === 10 ? 0 : remainder
+  }
+  const first = check(base)
+  const second = check([...base, first])
+  return [...base, first, second].join('')
+}

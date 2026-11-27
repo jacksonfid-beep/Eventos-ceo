@@ -29,12 +29,60 @@ interface EventCheckoutRow {
   event_used: number
   collector_id: string | null
   token_ciphertext: Buffer | null
+  is_test: boolean
 }
 
 function checkoutMode(): 'disabled' | 'sandbox' | 'production' {
   const mode = process.env.MP_CHECKOUT_MODE ?? 'disabled'
   if (mode === 'sandbox' || mode === 'production') return mode
   return 'disabled'
+}
+
+/**
+ * Compra simulada de evento de teste: cria pedido, reserva o estoque, aprova o
+ * pagamento e emite os ingressos nominais na mesma transação. Sem Mercado Pago.
+ */
+async function createSimulatedOrder(
+  item: EventCheckoutRow,
+  lotId: string,
+  quantity: number,
+  buyers: { name: string; cpf: string; phone: string; email: string }[],
+  paymentMethod: 'pix' | 'credit_card',
+) {
+  const feePercent = Number(item.platform_fee_percent ?? 0)
+  const unitPrice = Number(item.unit_price)
+  const totalCents = (Number.isFinite(unitPrice) && unitPrice > 0 ? Math.round(unitPrice * 100) : 0) * quantity
+  const total = totalCents / 100
+  const fee = Number.isFinite(feePercent) && feePercent > 0 && feePercent <= 100 ? Math.round(totalCents * feePercent / 100) / 100 : 0
+  const customerAccess = createCustomerAccessToken()
+  const orderId = await inTransaction(async (client) => {
+    const inserted = await client.query<{ id: string }>(`INSERT INTO orders(organization_id,event_id,lot_id,quantity,amount_total,platform_fee_percent,platform_fee_amount,payment_method,status,customer_access_token_hash)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,'pending',$9) RETURNING id`, [item.organization_id, item.id, lotId, quantity, total, feePercent || 0, fee, paymentMethod, customerAccess.hash])
+    const id = inserted.rows[0].id
+    for (let index = 0; index < buyers.length; index++) {
+      const buyer = buyers[index]
+      await client.query(`INSERT INTO checkout_buyers(order_id,ordinal,cpf,full_name,phone,email,marketing_consent,privacy_notice_accepted_at)
+        VALUES($1,$2,$3,$4,$5,$6,FALSE,now())`, [id, index + 1, buyer.cpf, buyer.name, buyer.phone || null, buyer.email || null])
+    }
+    await client.query('SELECT reserve_ticket_stock($1,$2)', [id, quantity])
+    await client.query('SELECT confirm_ticket_stock($1)', [id])
+    for (const buyer of buyers) {
+      const participant = await client.query<{ id: string }>(`INSERT INTO participants(organization_id,cpf,full_name,phone,email,marketing_consent,marketing_consent_at)
+        VALUES($1,$2,$3,$4,$5,FALSE,NULL)
+        ON CONFLICT(organization_id,cpf) DO UPDATE SET full_name=EXCLUDED.full_name,phone=COALESCE(EXCLUDED.phone,participants.phone),email=COALESCE(EXCLUDED.email,participants.email)
+        RETURNING id`, [item.organization_id, buyer.cpf, buyer.name, buyer.phone || null, buyer.email || null])
+      await client.query('INSERT INTO tickets(event_id,lot_id,order_id,participant_id,cpf) VALUES($1,$2,$3,$4,$5)', [item.id, lotId, id, participant.rows[0].id, buyer.cpf])
+    }
+    await client.query("UPDATE orders SET provider_reference=$2, updated_at=now() WHERE id=$1", [id, `TESTE-${id}`])
+    return id
+  })
+  return {
+    orderId,
+    checkoutUrl: `/ingresso/confirmacao?pedido=${encodeURIComponent(orderId)}&token=${encodeURIComponent(customerAccess.token)}`,
+    currency: 'BRL',
+    paymentMethod,
+    mode: 'test' as const,
+  }
 }
 
 export async function POST(request: Request) {
@@ -57,14 +105,12 @@ export async function POST(request: Request) {
     // Pagamentos ficam desligados por padrão. Sandbox exige uma URL de teste;
     // cobranças reais requerem dois sinalizadores explícitos no servidor.
     const mode = checkoutMode()
-    if (mode === 'disabled') return jsonError('Checkout desativado. Nenhuma cobrança foi iniciada.', 503, 'MP_CHECKOUT_DISABLED')
-    if (mode === 'production' && process.env.MP_ALLOW_REAL_PAYMENTS !== 'true') return jsonError('Cobranças reais não estão autorizadas neste ambiente.', 503, 'MP_REAL_PAYMENTS_NOT_AUTHORIZED')
 
     const event = await query<EventCheckoutRow>(`SELECT e.id,e.organization_id,e.name,e.slug,e.status::text AS status,e.sales_cutoff_at,e.expires_at,e.ends_at,
       e.platform_fee_percent,e.timezone,l.price AS unit_price,l.name AS lot_name,l.capacity,l.sold_count,l.reserved_count,
       e.capacity AS event_capacity,
       COALESCE((SELECT sum(all_lots.sold_count + all_lots.reserved_count) FROM ticket_lots all_lots WHERE all_lots.event_id=e.id),0)::int AS event_used,
-      e.mp_collector_id AS collector_id,t.token_ciphertext
+      e.mp_collector_id AS collector_id,t.token_ciphertext,e.is_test
       FROM events e JOIN ticket_lots l ON l.event_id=e.id
       LEFT JOIN mp_contractor_tokens t ON t.event_id=e.id
       WHERE e.id=$1 AND l.id=$2 AND l.active=TRUE`, [body.eventId, body.lotId])
@@ -75,6 +121,16 @@ export async function POST(request: Request) {
     if (item.sales_cutoff_at && now > new Date(item.sales_cutoff_at).getTime()) return jsonError('Vendas online encerradas.', 409, 'VENDAS_ENCERRADAS')
     if (item.timezone !== 'America/Sao_Paulo') return jsonError('O evento não está configurado no fuso oficial America/Sao_Paulo.', 409)
     if (item.sold_count + item.reserved_count + quantity > item.capacity || item.event_used + quantity > item.event_capacity) return jsonError('Estoque insuficiente.', 409)
+
+    // Evento de teste: a aprovação é simulada localmente. Nunca chama o Mercado
+    // Pago, não cobra nada e só vale para eventos criados com is_test=TRUE.
+    if (item.is_test === true) {
+      const simulated = await createSimulatedOrder(item, body.lotId as string, quantity, buyers, paymentMethod)
+      return Response.json(simulated, { status: 201 })
+    }
+
+    if (mode === 'disabled') return jsonError('Checkout desativado. Nenhuma cobrança foi iniciada.', 503, 'MP_CHECKOUT_DISABLED')
+    if (mode === 'production' && process.env.MP_ALLOW_REAL_PAYMENTS !== 'true') return jsonError('Cobranças reais não estão autorizadas neste ambiente.', 503, 'MP_REAL_PAYMENTS_NOT_AUTHORIZED')
     if (!item.collector_id || !item.token_ciphertext) return jsonError('A conta Mercado Pago do contratante ainda não está conectada.', 503, 'MP_CONTA_NAO_CONFIGURADA')
 
     const feePercent = Number(item.platform_fee_percent ?? 0)
@@ -155,6 +211,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (orderId) await query('SELECT release_ticket_stock($1)', [orderId]).catch(() => undefined)
     const message = error instanceof Error ? error.message : 'erro interno'
+    if ((error as { code?: string } | null)?.code === '23505') return jsonError('Este CPF já possui ingresso neste evento. Em evento de teste, use o botão "Gerar CPF de teste" a cada compra.', 409, 'CPF_JA_POSSUI_INGRESSO')
     if (/Vendas encerradas/.test(message)) return jsonError('Vendas online encerradas.', 409, 'VENDAS_ENCERRADAS')
     if (/Evento expirado ou fechado|Evento expirado/.test(message)) return jsonError('Evento encerrado.', 409, 'EVENTO_ENCERRADO')
     console.error('Erro no checkout Mercado Pago:', message)

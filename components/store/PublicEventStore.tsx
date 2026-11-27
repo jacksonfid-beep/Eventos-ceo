@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
-import { isValidCpf, normalizeCpf } from '@/lib/validation'
+import { generateTestCpf, isValidCpf, normalizeCpf } from '@/lib/validation'
 import { formatBrasiliaDateTime } from '@/lib/horario-brasilia'
 
 type Lot = { id: string; name: string; price: number; capacity: number; sold: number; reserved: number; active: boolean }
@@ -23,6 +23,7 @@ type Event = {
   timezone: string
   lots: Lot[]
   demo?: boolean
+  is_test?: boolean
 }
 type Buyer = { name: string; cpf: string; phone: string; email: string }
 
@@ -73,6 +74,13 @@ export function PublicEventStore({ event }: { event: Event }) {
     setError('')
   }
 
+  function fillTestBuyer(index: number) {
+    setBuyers((current) => current.map((buyer, i) => i === index
+      ? { ...buyer, name: buyer.name.trim() || `Comprador Teste ${index + 1}`, cpf: generateTestCpf() }
+      : buyer))
+    setError('')
+  }
+
   async function submit(eventSubmit: FormEvent) {
     eventSubmit.preventDefault()
     setError('')
@@ -108,6 +116,7 @@ export function PublicEventStore({ event }: { event: Event }) {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:py-14">
+        {event.is_test && <p role="status" className="mb-6 rounded-xl border border-sky-400/30 bg-sky-400/10 p-3 text-xs leading-5 text-sky-100"><b>EVENTO DE TESTE</b> · A compra é simulada: o pagamento é aprovado na hora, nenhum valor é cobrado e o Mercado Pago não é usado. Use o botão &quot;Gerar CPF de teste&quot; em cada ingresso.</p>}
         <header className="mb-8 flex items-center justify-between">
           <a href="/" className="leading-tight"><b className="block text-xs font-semibold tracking-wide text-slate-300">É Show</b><small className="mt-0.5 block text-[9px] text-slate-500">Soluções em eventos e ingressos</small></a>
           <span className="rounded-full border border-slate-800 px-3 py-1 text-[10px] text-slate-500">Compra pública</span>
@@ -158,6 +167,7 @@ export function PublicEventStore({ event }: { event: Event }) {
               <div className="max-h-[36vh] space-y-3 overflow-y-auto pr-1">
                 {buyers.map((buyer, index) => <fieldset key={index} className="rounded-lg border border-slate-800 p-3">
                   <legend className="px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Ingresso {index + 1}</legend>
+                  {event.is_test && <button type="button" onClick={() => fillTestBuyer(index)} className="mb-2 rounded-md border border-sky-400/40 bg-sky-400/10 px-2.5 py-1.5 text-[10px] font-semibold text-sky-200 hover:bg-sky-400/20">Gerar CPF de teste</button>}
                   <div className="grid gap-2 sm:grid-cols-2">
                     <input required maxLength={180} placeholder="Nome completo" autoComplete="name" value={buyer.name} onChange={(e) => changeBuyer(index, 'name', e.target.value)} className={input} />
                     <input required inputMode="numeric" autoComplete="off" placeholder="CPF" value={buyer.cpf} onChange={(e) => changeBuyer(index, 'cpf', e.target.value)} className={input} />
