@@ -35,7 +35,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   const user = await getSession()
   const { eventId } = await params
   if (!isUuid(eventId)) return jsonError('Identificador de evento inválido.', 400)
-  if (!user || !['SUPER_ADMIN', 'CONTRATANTE'].includes(user.role) || !canAccessEvent(user, eventId)) return jsonError('Sem permissão para gerar acesso neste evento.', user ? 403 : 401)
+  if (!user || !['SUPER_ADMIN', 'CONTRATANTE'].includes(user.role) || !canAccessEvent(user, eventId) || !hasPermission(user, 'users.manage')) return jsonError('Sem permissão para gerar acesso neste evento.', user ? 403 : 401)
   try {
     const body = await request.json() as { role?: string; email?: string; accessType?: string; permissions?: unknown; expiresAt?: string; username?: string }
     if (body.role !== 'CONTRATANTE' && body.role !== 'PORTARIA_BAR') return jsonError('Papel inválido.', 400)
