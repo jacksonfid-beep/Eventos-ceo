@@ -72,6 +72,13 @@ describe('proteção de origem', () => {
     expect(sameOriginOrError(new Request('https://eventos.exemplo.com/api'))).toBeNull()
   })
 
+  it('falha de forma segura quando APP_BASE_URL não está configurada', async () => {
+    delete process.env.APP_BASE_URL
+    const response = sameOriginOrError(new Request('https://eventos.exemplo.com/api', { headers: { origin: 'https://eventos.exemplo.com' } }))
+    expect(response?.status).toBe(503)
+    expect(await response?.json()).toMatchObject({ code: 'ORIGIN_CONFIGURATION_MISSING' })
+  })
+
   it('bloqueia origem externa', async () => {
     const response = sameOriginOrError(new Request('https://eventos.exemplo.com/api', { headers: { origin: 'https://atacante.exemplo' } }))
     expect(response?.status).toBe(403)
