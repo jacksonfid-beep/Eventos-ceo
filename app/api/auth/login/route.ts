@@ -1,7 +1,7 @@
 import { query } from '@/lib/db'
 import { createSessionToken, hashPassword, sessionCookieOptions, verifyPassword, SESSION_COOKIE } from '@/lib/session'
 import { clearLoginFailures, getLoginLock, loginRateLimitBuckets, recordLoginFailure } from '@/lib/login-rate-limit'
-import { sameOriginOrError } from '@/lib/authorization'
+import { isClosedEventStatus, sameOriginOrError } from '@/lib/authorization'
 
 export const runtime = 'nodejs'
 
@@ -54,11 +54,11 @@ export async function POST(request: Request) {
       await query('UPDATE event_users SET active=FALSE,updated_at=now() WHERE id=$1', [user.id])
       return Response.json({ error: 'Acesso temporário expirado.' }, { status: 403 })
     }
-    if (user.event_id && user.event_status === 'cancelled') {
+    if (user.event_id && isClosedEventStatus(user.event_status)) {
       await query('UPDATE event_users SET active=FALSE,updated_at=now() WHERE event_id=$1 AND active=TRUE', [user.event_id])
       return Response.json({ error: 'O evento foi cancelado; os acessos foram desativados.' }, { status: 403 })
     }
-    if (user.event_id && (user.event_status === 'encerrado' || user.event_status === 'finished' || (user.event_expires_at && new Date(user.event_expires_at).getTime() <= Date.now()))) {
+    if (user.event_id && user.event_expires_at && new Date(user.event_expires_at).getTime() <= Date.now()) {
       await query("UPDATE events SET status='encerrado',updated_at=now() WHERE id=$1 AND status::text <> 'encerrado'", [user.event_id])
       await query("UPDATE event_users SET active=FALSE,updated_at=now() WHERE event_id=$1 AND active=TRUE", [user.event_id])
       return Response.json({ error: 'Acesso do evento encerrado.' }, { status: 403 })
