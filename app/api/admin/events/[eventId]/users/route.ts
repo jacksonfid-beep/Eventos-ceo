@@ -35,7 +35,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   const user = await getSession()
   const { eventId } = await params
   if (!isUuid(eventId)) return jsonError('Identificador de evento inválido.', 400)
-  if (!user || !['SUPER_ADMIN', 'CONTRATANTE'].includes(user.role) || !canAccessEvent(user, eventId)) return jsonError('Sem permissão para gerar acesso neste evento.', user ? 403 : 401)
+  if (!user || !['SUPER_ADMIN', 'CONTRATANTE'].includes(user.role) || !canAccessEvent(user, eventId) || !hasPermission(user, 'users.manage')) return jsonError('Sem permissão para gerar acesso neste evento.', user ? 403 : 401)
   try {
     const body = await request.json() as { role?: string; email?: string; accessType?: string; permissions?: unknown; expiresAt?: string; username?: string }
     if (body.role !== 'CONTRATANTE' && body.role !== 'PORTARIA_BAR') return jsonError('Papel inválido.', 400)
@@ -48,7 +48,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (body.role === 'PORTARIA_BAR' && accessType === 'FIXED') return jsonError('Acesso de portaria deve ser temporário.', 400)
     if (body.role === 'CONTRATANTE' && accessType === 'FIXED' && !event.organization_document) return jsonError('A organização ainda não possui CPF/CNPJ cadastrado.', 409)
     if (accessType === 'FIXED' && body.role === 'CONTRATANTE' && user.role === 'CONTRATANTE') return jsonError('Somente o administrador da plataforma pode criar acessos fixos.', 403)
-    const requestedPermissions = Array.isArray(body.permissions) ? body.permissions.filter((value): value is OrganizationPermission => typeof value === 'string' && (ORGANIZATION_PERMISSIONS as readonly string[]).includes(value) && !(body.role === 'CONTRATANTE' && value === 'finance.platform.view')) : []
+    const portariaPermissions: readonly OrganizationPermission[] = ['event.view', 'gate.operate', 'bar.operate']
+    const requestedPermissions = Array.isArray(body.permissions) ? body.permissions.filter((value): value is OrganizationPermission => typeof value === 'string' && (ORGANIZATION_PERMISSIONS as readonly string[]).includes(value) && !(body.role === 'CONTRATANTE' && value === 'finance.platform.view') && !(body.role === 'PORTARIA_BAR' && !portariaPermissions.includes(value))) : []
     const permissions = requestedPermissions.length ? requestedPermissions : defaultPermissions(body.role as 'CONTRATANTE' | 'PORTARIA_BAR')
     const expiresAt = typeof body.expiresAt === 'string' && body.expiresAt ? new Date(body.expiresAt) : null
     if (accessType === 'TEMPORARY' && expiresAt && Number.isNaN(expiresAt.getTime())) return jsonError('Data de expiração inválida.', 400)
@@ -79,9 +80,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const permissions = Array.isArray(body.permissions) ? body.permissions.filter((value): value is OrganizationPermission => typeof value === 'string' && (ORGANIZATION_PERMISSIONS as readonly string[]).includes(value) && value !== 'finance.platform.view') : null
     const expiresAt = body.expiresAt === null ? null : typeof body.expiresAt === 'string' ? new Date(body.expiresAt) : undefined
     if (expiresAt && Number.isNaN(expiresAt.getTime())) return jsonError('Expiração inválida.', 400)
-    const updated = await query(`UPDATE event_users SET active=COALESCE($3,active),permissions=COALESCE($4::jsonb,permissions),expires_at=COALESCE($5::timestamptz,expires_at),updated_at=now() WHERE id=$1 AND organization_id=(SELECT organization_id FROM events WHERE id=$2) RETURNING id`, [body.userId,eventId,typeof body.active === 'boolean' ? body.active : null,permissions ? JSON.stringify(permissions) : null,expiresAt === undefined ? null : expiresAt])
+    const updated = await query(`UPDATE event_users SET active=COALESCE($3,active),permissions=COALESCE($4::jsonb,permissions),expires_at=CASE WHEN $5::boolean THEN $6::timestamptz ELSE expires_at END,updated_at=now() WHERE id=$1 AND organization_id=(SELECT organization_id FROM events WHERE id=$2) RETURNING id`, [body.userId,eventId,typeof body.active === 'boolean' ? body.active : null,permissions ? JSON.stringify(permissions) : null,expiresAt !== undefined,expiresAt ?? null])
     if (!updated.rowCount) return jsonError('Usuário não encontrado neste escopo.', 404)
-    await audit(request, 'access.user_updated', user, { eventId, targetType: 'event_user', targetId: body.userId, metadata: { active: body.active, permissionsChanged: !!permissions } }).catch(() => undefined)
+    await audit(request, 'access.user_updated', user, { eventId, targetType: 'event_user', targetId: body.userId, metadata: { active: body.active, permissionsChanged: !!permissions, expirationChanged: expiresAt !== undefined } }).catch(() => undefined)
     return Response.json({ ok: true })
   } catch {
     return jsonError('Não foi possível alterar o acesso.', 503)

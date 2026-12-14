@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { sameOriginOrError } from '../lib/authorization'
+import { isClosedEventStatus, sameOriginOrError } from '../lib/authorization'
 import { buildPaymentMethodsPreference } from '../lib/mercadopago-payment-methods'
 import { brasiliaLocalDateTimeToIso, isoToBrasiliaLocalDateTime } from '../lib/horario-brasilia'
 import { isValidCpf, isValidCnpj } from '../lib/validation'
@@ -62,6 +62,16 @@ describe('preferências de pagamento', () => {
   })
 })
 
+describe('status de evento para controle de acesso', () => {
+  it('trata encerrado, finalizado e cancelado como estados fechados', () => {
+    expect(isClosedEventStatus('encerrado')).toBe(true)
+    expect(isClosedEventStatus('finished')).toBe(true)
+    expect(isClosedEventStatus('cancelled')).toBe(true)
+    expect(isClosedEventStatus('published')).toBe(false)
+    expect(isClosedEventStatus(null)).toBe(false)
+  })
+})
+
 describe('proteção de origem', () => {
   beforeEach(() => {
     process.env.APP_BASE_URL = 'https://eventos.exemplo.com'
@@ -70,6 +80,13 @@ describe('proteção de origem', () => {
   it('aceita mesma origem e clientes sem Origin', () => {
     expect(sameOriginOrError(new Request('https://eventos.exemplo.com/api', { headers: { origin: 'https://eventos.exemplo.com' } }))).toBeNull()
     expect(sameOriginOrError(new Request('https://eventos.exemplo.com/api'))).toBeNull()
+  })
+
+  it('falha de forma segura quando APP_BASE_URL não está configurada', async () => {
+    delete process.env.APP_BASE_URL
+    const response = sameOriginOrError(new Request('https://eventos.exemplo.com/api', { headers: { origin: 'https://eventos.exemplo.com' } }))
+    expect(response?.status).toBe(503)
+    expect(await response?.json()).toMatchObject({ code: 'ORIGIN_CONFIGURATION_MISSING' })
   })
 
   it('bloqueia origem externa', async () => {

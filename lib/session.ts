@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { query } from '@/lib/db'
+import { isClosedEventStatus } from '@/lib/authorization'
 
 export const SESSION_COOKIE = 'ceo_eventos_session'
 const SESSION_TTL_SECONDS = 60 * 60 * 8
@@ -69,24 +70,28 @@ export async function getSession(): Promise<SessionUser | null> {
     const token = jar.get(SESSION_COOKIE)?.value
     const session = token ? verifySessionToken(token) : null
     if (!session) return null
-    const result = await query<{ active: boolean; role: UserRole; organization_id: string | null; event_id: string | null; status: string | null; expires_at: Date | null; access_type: 'FIXED' | 'TEMPORARY'; permissions: string[]; must_change_password: boolean; session_version: number }>(
-      `SELECT u.active,u.role::text AS role,u.organization_id,u.event_id,e.status::text AS status,e.expires_at,
-              u.access_type,u.permissions,u.must_change_password,u.session_version
+    const result = await query<{ active: boolean; role: UserRole; organization_id: string | null; event_id: string | null; status: string | null; event_expires_at: Date | null; user_starts_at: Date | null; user_expires_at: Date | null; access_type: 'FIXED' | 'TEMPORARY'; permissions: string[]; must_change_password: boolean; session_version: number }>(
+      `SELECT u.active,u.role::text AS role,u.organization_id,u.event_id,e.status::text AS status,e.expires_at AS event_expires_at,
+              u.starts_at AS user_starts_at,u.expires_at AS user_expires_at,u.access_type,u.permissions,u.must_change_password,u.session_version
        FROM event_users u LEFT JOIN events e ON e.id=u.event_id
        WHERE u.id=$1 AND lower(u.username)=lower($2)`, [session.id, session.username],
     )
     const user = result.rows[0]
     if (!user || !user.active || user.role !== session.role || user.event_id !== session.eventId || user.organization_id !== session.organizationId || user.access_type !== session.accessType || user.session_version !== session.sessionVersion) return null
-    if (user.access_type === 'TEMPORARY' && user.expires_at && new Date(user.expires_at).getTime() <= Date.now()) {
+    if (user.user_starts_at && new Date(user.user_starts_at).getTime() > Date.now()) return null
+    if (user.event_id && isClosedEventStatus(user.status)) {
+      await query('UPDATE event_users SET active=FALSE,updated_at=now() WHERE event_id=$1 AND active=TRUE', [user.event_id])
+      return null
+    }
+    if (user.access_type === 'TEMPORARY' && user.user_expires_at && new Date(user.user_expires_at).getTime() <= Date.now()) {
       await query('UPDATE event_users SET active=FALSE,updated_at=now() WHERE id=$1', [session.id])
       return null
     }
-    if (user.event_id && user.expires_at && new Date(user.expires_at).getTime() <= Date.now() && user.status !== 'encerrado') {
+    if (user.event_id && user.event_expires_at && new Date(user.event_expires_at).getTime() <= Date.now() && user.status !== 'encerrado') {
       await query("UPDATE events SET status='encerrado',updated_at=now() WHERE id=$1 AND status::text <> 'encerrado'", [user.event_id])
       await query("UPDATE event_users SET active=FALSE,updated_at=now() WHERE event_id=$1 AND active=TRUE", [user.event_id])
       return null
     }
-    if (user.event_id && ['encerrado', 'finished'].includes(user.status ?? '')) return null
     return { ...session, permissions: Array.isArray(user.permissions) ? user.permissions : [], mustChangePassword: user.must_change_password }
   } catch {
     return null
