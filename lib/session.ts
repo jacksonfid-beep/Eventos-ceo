@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { query } from '@/lib/db'
+import { isClosedEventStatus } from '@/lib/authorization'
 
 export const SESSION_COOKIE = 'ceo_eventos_session'
 const SESSION_TTL_SECONDS = 60 * 60 * 8
@@ -78,7 +79,7 @@ export async function getSession(): Promise<SessionUser | null> {
     const user = result.rows[0]
     if (!user || !user.active || user.role !== session.role || user.event_id !== session.eventId || user.organization_id !== session.organizationId || user.access_type !== session.accessType || user.session_version !== session.sessionVersion) return null
     if (user.user_starts_at && new Date(user.user_starts_at).getTime() > Date.now()) return null
-    if (user.event_id && user.status === 'cancelled') {
+    if (user.event_id && isClosedEventStatus(user.status)) {
       await query('UPDATE event_users SET active=FALSE,updated_at=now() WHERE event_id=$1 AND active=TRUE', [user.event_id])
       return null
     }
@@ -91,7 +92,6 @@ export async function getSession(): Promise<SessionUser | null> {
       await query("UPDATE event_users SET active=FALSE,updated_at=now() WHERE event_id=$1 AND active=TRUE", [user.event_id])
       return null
     }
-    if (user.event_id && ['encerrado', 'finished'].includes(user.status ?? '')) return null
     return { ...session, permissions: Array.isArray(user.permissions) ? user.permissions : [], mustChangePassword: user.must_change_password }
   } catch {
     return null
