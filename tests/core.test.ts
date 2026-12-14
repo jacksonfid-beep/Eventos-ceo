@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { sameOriginOrError } from '../lib/authorization'
+import { isClosedEventStatus, sameOriginOrError } from '../lib/authorization'
 import { buildPaymentMethodsPreference } from '../lib/mercadopago-payment-methods'
 import { brasiliaLocalDateTimeToIso, isoToBrasiliaLocalDateTime } from '../lib/horario-brasilia'
 import { isValidCpf, isValidCnpj } from '../lib/validation'
@@ -59,6 +59,16 @@ describe('preferências de pagamento', () => {
 
   it('recusa a opção quando o tipo solicitado não está ativo', () => {
     expect(buildPaymentMethodsPreference([{ payment_type_id: 'credit_card', status: 'active' }], 'pix')).toBeNull()
+  })
+})
+
+describe('status de evento para controle de acesso', () => {
+  it('trata encerrado, finalizado e cancelado como estados fechados', () => {
+    expect(isClosedEventStatus('encerrado')).toBe(true)
+    expect(isClosedEventStatus('finished')).toBe(true)
+    expect(isClosedEventStatus('cancelled')).toBe(true)
+    expect(isClosedEventStatus('published')).toBe(false)
+    expect(isClosedEventStatus(null)).toBe(false)
   })
 })
 
