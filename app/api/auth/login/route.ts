@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     }
     if (user.event_id && isClosedEventStatus(user.event_status)) {
       await query('UPDATE event_users SET active=FALSE,updated_at=now() WHERE event_id=$1 AND active=TRUE', [user.event_id])
-      return Response.json({ error: 'O evento foi cancelado; os acessos foram desativados.' }, { status: 403 })
+      return Response.json({ error: 'Evento encerrado ou cancelado; os acessos foram desativados.' }, { status: 403 })
     }
     if (user.event_id && user.event_expires_at && new Date(user.event_expires_at).getTime() <= Date.now()) {
       await query("UPDATE events SET status='encerrado',updated_at=now() WHERE id=$1 AND status::text <> 'encerrado'", [user.event_id])
