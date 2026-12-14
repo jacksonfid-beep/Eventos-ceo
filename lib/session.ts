@@ -78,6 +78,10 @@ export async function getSession(): Promise<SessionUser | null> {
     const user = result.rows[0]
     if (!user || !user.active || user.role !== session.role || user.event_id !== session.eventId || user.organization_id !== session.organizationId || user.access_type !== session.accessType || user.session_version !== session.sessionVersion) return null
     if (user.user_starts_at && new Date(user.user_starts_at).getTime() > Date.now()) return null
+    if (user.event_id && user.status === 'cancelled') {
+      await query('UPDATE event_users SET active=FALSE,updated_at=now() WHERE event_id=$1 AND active=TRUE', [user.event_id])
+      return null
+    }
     if (user.access_type === 'TEMPORARY' && user.user_expires_at && new Date(user.user_expires_at).getTime() <= Date.now()) {
       await query('UPDATE event_users SET active=FALSE,updated_at=now() WHERE id=$1', [session.id])
       return null
