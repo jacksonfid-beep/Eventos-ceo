@@ -48,7 +48,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (body.role === 'PORTARIA_BAR' && accessType === 'FIXED') return jsonError('Acesso de portaria deve ser temporário.', 400)
     if (body.role === 'CONTRATANTE' && accessType === 'FIXED' && !event.organization_document) return jsonError('A organização ainda não possui CPF/CNPJ cadastrado.', 409)
     if (accessType === 'FIXED' && body.role === 'CONTRATANTE' && user.role === 'CONTRATANTE') return jsonError('Somente o administrador da plataforma pode criar acessos fixos.', 403)
-    const requestedPermissions = Array.isArray(body.permissions) ? body.permissions.filter((value): value is OrganizationPermission => typeof value === 'string' && (ORGANIZATION_PERMISSIONS as readonly string[]).includes(value) && !(body.role === 'CONTRATANTE' && value === 'finance.platform.view')) : []
+    const portariaPermissions: readonly OrganizationPermission[] = ['event.view', 'gate.operate', 'bar.operate']
+    const requestedPermissions = Array.isArray(body.permissions) ? body.permissions.filter((value): value is OrganizationPermission => typeof value === 'string' && (ORGANIZATION_PERMISSIONS as readonly string[]).includes(value) && !(body.role === 'CONTRATANTE' && value === 'finance.platform.view') && !(body.role === 'PORTARIA_BAR' && !portariaPermissions.includes(value))) : []
     const permissions = requestedPermissions.length ? requestedPermissions : defaultPermissions(body.role as 'CONTRATANTE' | 'PORTARIA_BAR')
     const expiresAt = typeof body.expiresAt === 'string' && body.expiresAt ? new Date(body.expiresAt) : null
     if (accessType === 'TEMPORARY' && expiresAt && Number.isNaN(expiresAt.getTime())) return jsonError('Data de expiração inválida.', 400)
