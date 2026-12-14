@@ -3,12 +3,13 @@ import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg
 let pool: Pool | null = null
 
 export function getPool(): Pool {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL não configurada. Banco não conectado.')
+  const connectionString = process.env.DATABASE_URL ?? process.env.NETLIFY_DB_URL
+  if (!connectionString) {
+    throw new Error('Banco não conectado. Configure DATABASE_URL ou habilite NETLIFY_DB_URL no Netlify Database.')
   }
   if (!pool) {
     pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString,
       max: Number(process.env.PG_POOL_MAX ?? 8),
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
