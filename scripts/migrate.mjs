@@ -4,9 +4,9 @@ import path from 'node:path'
 import pg from 'pg'
 
 const { Pool } = pg
-const databaseUrl = process.env.DATABASE_URL
+const databaseUrl = process.env.DATABASE_URL ?? process.env.NETLIFY_DB_URL
 if (!databaseUrl) {
-  console.error('Defina DATABASE_URL no ambiente seguro antes de executar migrations.')
+  console.error('Defina DATABASE_URL ou habilite NETLIFY_DB_URL no ambiente seguro antes de executar migrations.')
   process.exit(1)
 }
 if (process.env.NODE_ENV === 'production' && process.env.MIGRATION_CONFIRM_PRODUCTION !== 'true') {
