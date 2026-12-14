@@ -80,9 +80,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const permissions = Array.isArray(body.permissions) ? body.permissions.filter((value): value is OrganizationPermission => typeof value === 'string' && (ORGANIZATION_PERMISSIONS as readonly string[]).includes(value) && value !== 'finance.platform.view') : null
     const expiresAt = body.expiresAt === null ? null : typeof body.expiresAt === 'string' ? new Date(body.expiresAt) : undefined
     if (expiresAt && Number.isNaN(expiresAt.getTime())) return jsonError('Expiração inválida.', 400)
-    const updated = await query(`UPDATE event_users SET active=COALESCE($3,active),permissions=COALESCE($4::jsonb,permissions),expires_at=COALESCE($5::timestamptz,expires_at),updated_at=now() WHERE id=$1 AND organization_id=(SELECT organization_id FROM events WHERE id=$2) RETURNING id`, [body.userId,eventId,typeof body.active === 'boolean' ? body.active : null,permissions ? JSON.stringify(permissions) : null,expiresAt === undefined ? null : expiresAt])
+    const updated = await query(`UPDATE event_users SET active=COALESCE($3,active),permissions=COALESCE($4::jsonb,permissions),expires_at=CASE WHEN $5::boolean THEN $6::timestamptz ELSE expires_at END,updated_at=now() WHERE id=$1 AND organization_id=(SELECT organization_id FROM events WHERE id=$2) RETURNING id`, [body.userId,eventId,typeof body.active === 'boolean' ? body.active : null,permissions ? JSON.stringify(permissions) : null,expiresAt !== undefined,expiresAt ?? null])
     if (!updated.rowCount) return jsonError('Usuário não encontrado neste escopo.', 404)
-    await audit(request, 'access.user_updated', user, { eventId, targetType: 'event_user', targetId: body.userId, metadata: { active: body.active, permissionsChanged: !!permissions } }).catch(() => undefined)
+    await audit(request, 'access.user_updated', user, { eventId, targetType: 'event_user', targetId: body.userId, metadata: { active: body.active, permissionsChanged: !!permissions, expirationChanged: expiresAt !== undefined } }).catch(() => undefined)
     return Response.json({ ok: true })
   } catch {
     return jsonError('Não foi possível alterar o acesso.', 503)
