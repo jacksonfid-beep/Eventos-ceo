@@ -25,7 +25,7 @@ export function sameOriginOrError(request: Request): Response | null {
   const origin = request.headers.get('origin')
   if (!origin) return null
   const appBaseUrl = process.env.APP_BASE_URL
-  if (!appBaseUrl) return null
+  if (!appBaseUrl) return jsonError('APP_BASE_URL não está configurada no servidor.', 503, 'ORIGIN_CONFIGURATION_MISSING')
   try {
     if (new URL(origin).origin !== new URL(appBaseUrl).origin) {
       return jsonError('Origem da requisição não autorizada.', 403, 'ORIGIN_NOT_ALLOWED')
