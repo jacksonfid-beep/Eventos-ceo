@@ -4,6 +4,10 @@ export function canAccessEvent(user: SessionUser, eventId: string): boolean {
   return user.role === 'SUPER_ADMIN' || (user.eventId !== null && user.eventId === eventId) || (user.role === 'CONTRATANTE' && user.eventId === null && !!user.organizationId)
 }
 
+export function isClosedEventStatus(status: string | null | undefined): boolean {
+  return ['encerrado', 'finished', 'cancelled'].includes(status ?? '')
+}
+
 export function hasPermission(user: SessionUser, permission: string): boolean {
   return user.role === 'SUPER_ADMIN' || user.permissions.includes(permission)
 }
