@@ -1,34 +1,110 @@
+import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, BarChart3, CheckCircle2, Clock3, LockKeyhole, QrCode, ShieldCheck, Smartphone, Ticket, WifiOff } from 'lucide-react'
+import { query } from '@/lib/db'
 
-const features = [
-  { icon: Ticket, title: 'Venda de ingressos', text: 'Uma experiência pública clara para o participante escolher o lote, informar os dados e acompanhar o pedido.' },
-  { icon: QrCode, title: 'Ingresso nominal e seguro', text: 'QR Code assinado, nome do participante e validação com documento na portaria.' },
-  { icon: WifiOff, title: 'Portaria online ou offline', text: 'Prepare os ingressos antes do evento e continue validando mesmo se a internet cair.' },
-  { icon: BarChart3, title: 'Controle por evento', text: 'Acompanhe vendas, valores do contratante, check-ins e operação em um painel organizado.' },
-]
+export const dynamic = 'force-dynamic'
 
-export default function HomePage() {
-  return <main className="min-h-screen overflow-hidden bg-slate-950 text-slate-100">
-    <div className="relative isolate">
-      <div className="pointer-events-none absolute -left-40 -top-40 -z-10 size-[32rem] rounded-full bg-amber-400/10 blur-3xl" />
-      <div className="pointer-events-none absolute right-0 top-24 -z-10 size-[26rem] rounded-full bg-cyan-400/10 blur-3xl" />
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-xl bg-amber-400 font-black text-slate-950">C</span><span><b className="block text-sm tracking-wide">É Show</b><small className="text-[10px] tracking-[.04em] text-slate-500">Soluções em eventos e ingressos</small></span></Link>
-        <nav className="hidden items-center gap-7 text-sm text-slate-400 md:flex"><a href="#recursos" className="hover:text-white">Recursos</a><a href="#fluxo" className="hover:text-white">Como funciona</a><Link href="/login" className="hover:text-white">Entrar</Link></nav>
-        <span className="flex items-center gap-2"><Link href="/visualizacao" className="hidden rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-500 hover:bg-slate-900 sm:inline-flex">Área do gestor</Link><Link href="/demo" className="rounded-lg border border-amber-300/30 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:border-amber-300 hover:bg-amber-300/10">Ver demonstração</Link></span>
-      </header>
+type EventRow = {
+  name: string
+  slug: string
+  category: string
+  venue_name: string
+  venue_address: string | null
+  starts_at: Date
+  is_test: boolean
+  cover_image_url: string | null
+  min_price: number | string | null
+}
 
-      <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-14 lg:grid-cols-[1.05fr_.95fr] lg:px-8 lg:pb-28 lg:pt-20">
-        <div><p className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/5 px-3 py-1.5 text-[11px] font-medium text-cyan-200"><span className="size-1.5 rounded-full bg-cyan-300" /> Plataforma para eventos presenciais</p><h1 className="max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">Venda ingressos. <span className="text-amber-300">Controle a entrada.</span> Opere com confiança.</h1><p className="mt-6 max-w-xl text-base leading-7 text-slate-400 sm:text-lg">Uma plataforma completa para eventos, com ingressos nominais, QR Code seguro, painel por organização e portaria online ou offline.</p><div className="mt-8 flex flex-col gap-3 sm:flex-row"><Link href="/demo" className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-300">Explorar demonstração <ArrowRight size={16}/></Link><Link href="/login" className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 px-5 py-3.5 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-900"><LockKeyhole size={16}/> Acessar painel</Link></div><div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500"><span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-400"/> Ingresso nominal</span><span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-400"/> Multi-evento</span><span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-400"/> Segurança por escopo</span></div></div>
-        <div id="fluxo" className="relative"><div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-amber-300/10 via-transparent to-cyan-300/10 blur-xl"/><div className="relative rounded-[1.7rem] border border-slate-800 bg-slate-900/90 p-3 shadow-2xl shadow-black/30"><div className="rounded-[1.2rem] border border-slate-800 bg-slate-950 p-5"><div className="flex items-center justify-between border-b border-slate-800 pb-4"><div><p className="text-[10px] uppercase tracking-[.2em] text-slate-500">Visão do organizador</p><h2 className="mt-1 text-lg font-semibold">Festival Aurora 2027</h2></div><span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[10px] font-medium text-emerald-300">Publicado</span></div><div className="grid grid-cols-3 gap-2 py-5"><div className="rounded-xl border border-slate-800 bg-slate-900 p-3"><p className="text-[10px] text-slate-500">Ingressos</p><b className="mt-1 block text-xl">250</b><span className="text-[10px] text-emerald-300">+18,4%</span></div><div className="rounded-xl border border-slate-800 bg-slate-900 p-3"><p className="text-[10px] text-slate-500">Check-ins</p><b className="mt-1 block text-xl">184</b><span className="text-[10px] text-slate-500">73,6%</span></div><div className="rounded-xl border border-slate-800 bg-slate-900 p-3"><p className="text-[10px] text-slate-500">Repasse</p><b className="mt-1 block text-xl">R$ 17k</b><span className="text-[10px] text-slate-500">estimado</span></div></div><div className="rounded-xl border border-amber-300/20 bg-gradient-to-r from-amber-300/10 to-transparent p-4"><div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-lg bg-amber-400 text-slate-950"><QrCode size={22}/></div><div><p className="text-xs font-semibold">Portaria preparada</p><p className="mt-1 text-[11px] text-slate-400">Pacote offline pronto para 2 dispositivos</p></div><span className="ml-auto text-xs text-emerald-300">Online</span></div></div></div></div></div>
-      </section>
-    </div>
+const categories = ['Shows', 'Eventos típicos', 'Teatros', 'Baladas', 'Festivais', 'Esportivos', 'Infantis']
+const states = ['Santa Catarina', 'Rio Grande do Sul', 'Paraná']
 
-    <section id="recursos" className="border-y border-slate-900 bg-slate-950/70"><div className="mx-auto max-w-7xl px-5 py-16 lg:px-8"><div className="max-w-2xl"><p className="text-xs uppercase tracking-[.2em] text-amber-300">Uma operação, do começo ao fim</p><h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Tudo que o evento precisa para vender e receber bem.</h2></div><div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{features.map(({ icon: Icon, title, text })=><article key={title} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5"><div className="flex size-10 items-center justify-center rounded-xl bg-amber-300/10 text-amber-300"><Icon size={19}/></div><h3 className="mt-5 text-sm font-semibold">{title}</h3><p className="mt-2 text-xs leading-5 text-slate-500">{text}</p></article>)}</div></div></section>
+function normalizeText(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
 
-    <section className="mx-auto grid max-w-7xl gap-8 px-5 py-16 lg:grid-cols-3 lg:px-8"><div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6"><Smartphone className="text-cyan-300" size={22}/><h3 className="mt-5 font-semibold">Para quem compra</h3><p className="mt-2 text-sm leading-6 text-slate-500">Compra simples, confirmação clara e ingresso pronto para celular ou impressão.</p></div><div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6"><ShieldCheck className="text-emerald-300" size={22}/><h3 className="mt-5 font-semibold">Para quem organiza</h3><p className="mt-2 text-sm leading-6 text-slate-500">Acesso separado por organização, evento, função e período de trabalho.</p></div><div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6"><Clock3 className="text-amber-300" size={22}/><h3 className="mt-5 font-semibold">Para o dia do evento</h3><p className="mt-2 text-sm leading-6 text-slate-500">Validação rápida na entrada, com operação online ou sincronização offline.</p></div></section>
+function formatDate(value: Date) {
+  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date(value)).replace('.', '')
+}
 
-    <footer className="border-t border-slate-900"><div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between lg:px-8"><span>É Show</span><div className="flex gap-5"><Link href="/demo" className="hover:text-slate-300">Demonstração</Link><Link href="/login" className="hover:text-slate-300">Login do painel</Link></div></div></footer>
+async function getEvents(): Promise<EventRow[]> {
+  try {
+    const result = await query<EventRow>(`SELECT e.name,e.slug,e.category,e.venue_name,e.venue_address,e.starts_at,e.is_test,e.cover_image_url,
+      COALESCE((SELECT MIN(l.price) FROM ticket_lots l WHERE l.event_id=e.id AND l.active=TRUE),0)::numeric AS min_price
+      FROM events e WHERE e.status::text='published' ORDER BY e.starts_at ASC LIMIT 50`)
+    return result.rows
+  } catch {
+    if (process.env.NODE_ENV !== 'production') return [{
+      name: 'Réveillon Amazon 🎆 | 31.12.2026',
+      slug: 'reveillon-amazon-31122026',
+      category: 'Réveillon',
+      venue_name: 'Amazon Club · Chapecó/SC',
+      venue_address: 'Rodovia SC 374, KM 1,8 - Distrito de Marechal Bormann',
+      starts_at: new Date('2026-12-31T22:00:00-03:00'),
+      is_test: true,
+      cover_image_url: '/reveillon-amazon.jpg',
+      min_price: 0,
+    }]
+    return []
+  }
+}
+
+function EventCard({ event }: { event: EventRow }) {
+  return <article className="w-[280px] shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:w-[300px]">
+    <Link href={`/evento/${event.slug}`} className="block">
+      <div className="relative flex h-40 items-center justify-center overflow-hidden bg-[#14213d] p-7">
+        {(event.cover_image_url || event.slug === 'reveillon-amazon-31122026') ? <Image src={event.cover_image_url || '/reveillon-amazon.jpg'} alt="Arte do Réveillon Amazon" fill unoptimized className="object-cover" /> : <Image src="/eshow-logo.png" alt="É Show" width={160} height={90} unoptimized className="relative max-h-20 w-auto object-contain" />}
+        <span className="absolute left-3 top-3 rounded bg-[#f58220] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">{event.is_test ? 'Homologação' : event.category}</span>
+      </div>
+      <div className="p-4"><h3 className="line-clamp-2 min-h-12 text-base font-extrabold leading-6 text-[#14213d]">{event.name}</h3><p className="mt-2 text-xs font-semibold text-slate-500">{event.venue_name}</p><p className="mt-1 text-xs text-slate-500">{formatDate(event.starts_at)}</p><div className="mt-4 flex items-end justify-between border-t border-slate-100 pt-3"><span className="text-xs font-bold text-[#14213d]">{Number(event.min_price) === 0 ? 'Gratuito' : `A partir de R$ ${Number(event.min_price).toFixed(2).replace('.', ',')}`}</span><span className="text-xs font-bold text-[#f58220]">Comprar</span></div></div>
+    </Link>
+  </article>
+}
+
+export default async function HomePage() {
+  const events = await getEvents()
+  const featured = events[0]
+  const stateCodes: Record<string, string> = { 'Santa Catarina': 'SC', 'Rio Grande do Sul': 'RS', 'Paraná': 'PR' }
+  const stateSections = states.map((state) => ({ state, events: events.filter((event) => `${event.venue_name} ${event.venue_address ?? ''}`.toUpperCase().includes(stateCodes[state])) })).filter((section) => section.events.length)
+  const fallbackSections = stateSections.length ? stateSections : events.length ? [{ state: 'Próximos eventos', events }] : []
+
+  return <main id="top" className="min-h-screen bg-[#f7f7f8] text-[#14213d]">
+    <header className="border-b border-slate-200 bg-white"><div className="mx-auto max-w-7xl px-5 py-3 lg:px-8"><div className="flex items-center gap-5"><Link href="/" className="shrink-0 rounded-lg bg-black"><img src="/eshow-landing/logo-animated.gif" alt="É Show — logo animada" className="h-20 w-auto object-contain sm:h-24" /></Link><form action="/" method="get" className="flex min-w-0 flex-1 items-center rounded-full border border-slate-300 bg-slate-50 px-4 py-2"><input name="q" aria-label="Buscar eventos" placeholder="Busque por eventos, artistas ou locais" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" /><button className="text-xs font-bold text-[#f58220]">Buscar</button></form><nav className="flex shrink-0 items-center gap-1 text-sm"><Link href="/" className="hidden rounded-lg px-3 py-2 font-semibold text-slate-600 hover:bg-slate-100 sm:block">Todos os eventos</Link><Link href="/login?mode=admin" className="rounded-lg border-2 border-black bg-black px-4 py-2 font-black text-white shadow-sm transition hover:bg-slate-800">Entrar</Link></nav></div></div></header>
+    <div className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl flex-wrap justify-center gap-3 px-5 py-3 lg:px-8">{categories.map((category) => <a key={category} href={`#${category.toLowerCase()}`} className="shrink-0 rounded-lg border-2 border-[#f58220] bg-[#f58220] px-4 py-2 text-sm font-black text-black shadow-sm transition hover:bg-[#ff9b45] hover:text-black">{category}</a>)}</div></div>
+    <section aria-label="Apresentação É Show" className="relative isolate overflow-hidden bg-black py-3">
+      <div className="relative mx-auto flex min-h-[440px] max-w-7xl items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-black px-6 py-16 shadow-2xl sm:min-h-[500px] lg:min-h-[560px]">
+        <video
+          className="absolute inset-0 z-0 h-full w-full object-cover opacity-75"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster="/eshow-landing/background-poster.jpg"
+          aria-hidden="true"
+        >
+          <source src="/eshow-landing/background.mp4" type="video/mp4" />
+        </video>
+        <div className="absolute inset-0 z-10 bg-black/40" />
+        <div className="pointer-events-none absolute -left-24 top-1/2 z-10 h-72 w-72 -translate-y-1/2 rounded-full border border-orange-500/20" />
+        <div className="pointer-events-none absolute -right-32 top-1/3 z-10 h-96 w-96 rounded-full border border-orange-500/15" />
+        <div className="relative z-20 mx-auto max-w-4xl text-center text-white">
+          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.32em] text-orange-400">É Show Tickets</p>
+          <h1 className="mx-auto max-w-4xl font-display text-3xl font-extrabold uppercase leading-[0.98] tracking-tight sm:text-5xl lg:text-6xl">
+            Todo grande evento começa <span className="text-orange-500">muito antes</span> da abertura dos portões.
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
+            Encontre shows, eventos típicos, teatros, festivais, esportivos, infantis e baladas em um só lugar.
+          </p>
+        </div>
+      </div>
+    </section>
+    <section id="eventos" className="mx-auto max-w-7xl px-5 py-6 lg:px-8"><form action="/" method="get" className="mb-6 flex items-center rounded-full border border-slate-300 bg-white px-4 py-2 shadow-sm md:hidden"><input name="q" aria-label="Buscar eventos" placeholder="Busque eventos, artistas ou locais" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-slate-400" /><button className="text-xs font-bold text-[#f58220]">Buscar</button></form><div className="mb-6 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#f58220]">É Show Tickets</p><h1 className="mt-1 text-2xl font-black text-[#14213d] sm:text-3xl">Encontre seu próximo evento</h1></div><span className="hidden text-sm text-slate-500 sm:block">Todos os eventos</span></div>
+      {featured && <Link href={`/evento/${featured.slug}`} className="group relative mb-10 block min-h-[260px] overflow-hidden rounded-2xl bg-[#14213d] shadow-lg"><div className="absolute inset-0 bg-gradient-to-r from-[#14213d] via-[#14213d]/90 to-transparent" />{(featured.cover_image_url || featured.slug === 'reveillon-amazon-31122026') && <Image src={featured.cover_image_url || '/reveillon-amazon.jpg'} alt="Arte do Réveillon Amazon" fill unoptimized className="object-cover opacity-35 transition group-hover:scale-105" />}<div className="relative max-w-xl p-7 sm:p-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#ffad67]">Evento em destaque</p><h2 className="mt-3 text-3xl font-black text-white sm:text-4xl">{featured.name}</h2><p className="mt-4 text-sm text-slate-300">{featured.venue_name} · {formatDate(featured.starts_at)}</p><span className="mt-6 inline-flex rounded-lg bg-[#f58220] px-5 py-3 text-xs font-extrabold text-white">Ver detalhes</span></div></Link>}
+      <div className="mb-8 flex gap-2 overflow-x-auto border-b border-slate-200 pb-3">{states.map((state, index) => <a key={state} href={`#estado-${index}`} className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:border-[#f58220] hover:text-[#f58220]">{state}</a>)}</div>
+      {fallbackSections.map((section, index) => <section id={`estado-${index}`} key={section.state} className="mb-10"><div className="mb-4 flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#f58220]">Eventos em destaque</p><h2 className="mt-1 text-2xl font-black">{section.state}</h2></div><Link href="#top" className="text-xs font-bold text-[#f58220]">Ver todos</Link></div><div className="flex gap-4 overflow-x-auto pb-3">{section.events.map((event) => <EventCard key={event.slug} event={event} />)}</div></section>)}
+      {!events.length && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">Nenhum evento publicado no momento.</div>}
+    </section>
+    <footer className="mt-8 border-t border-[#d9680d] bg-[#ffad67] text-black"><div className="mx-auto grid max-w-7xl gap-8 px-5 py-10 text-sm font-semibold text-black sm:grid-cols-2 lg:grid-cols-4 lg:px-8"><div><p className="font-black text-black">Busca</p><div className="mt-4 space-y-2">{categories.map((category) => <a key={category} href="#eventos" className="block hover:text-black hover:underline">{category}</a>)}</div></div><div><p className="font-black text-black">Área do cliente</p><div className="mt-4 space-y-2"><Link href="/login?mode=client" className="inline-flex rounded-lg border-2 border-black bg-black px-4 py-2 font-black text-white shadow-sm transition hover:bg-slate-800">Login do cliente</Link><Link href="/ingresso/confirmacao" className="block hover:text-black hover:underline">Meus ingressos</Link><a href="/termos" className="block hover:text-black hover:underline">Termos de uso</a><a href="/privacidade" className="block hover:text-black hover:underline">Política de privacidade</a></div></div><div><p className="font-black text-black">Suporte</p><div className="mt-4 space-y-2"><a href="https://eshowsolucoes.netlify.app/" className="block hover:text-black hover:underline">Ajuda</a><a href="https://wa.me/5549991298880" className="block hover:text-black hover:underline">Fale conosco</a><a href="https://wa.me/5549991298880" className="mt-2 inline-flex rounded-md bg-black px-3 py-2 text-xs font-black text-[#ffad67]">WhatsApp</a></div></div><div><p className="font-black text-black">É Show Tickets</p><p className="mt-4 leading-6 text-black">Eventos, ingressos e experiências com segurança.</p><a href="https://eshowsolucoes.netlify.app/" className="mt-3 inline-block font-black text-black underline">Conheça a É Show</a></div></div><div className="border-t border-black/80 bg-[#141210] text-white"><div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between lg:px-8"><div className="font-semibold text-white">© 2026 É Show Tickets. Todos os direitos reservados.</div><a href="https://futuretechnologies.com.br" target="_blank" rel="noreferrer" aria-label="Desenvolvido por Future Technologies" className="inline-flex items-center gap-2 rounded-full border border-[#e0b878]/70 bg-[#e0b878]/10 px-3 py-1 transition hover:bg-[#e0b878]/20"><img src="/future-technologies-logo.png" alt="Logo Future Technologies" className="h-6 w-auto rounded-md" /><span className="flex flex-col leading-tight"><span className="text-[8px] uppercase tracking-[0.2em] text-[#d8c2a7]">Desenvolvido por</span><span className="text-xs font-bold text-[#e0b878]">Future Technologies</span></span></a><span className="text-white/70">Chapecó · Santa Catarina</span></div></div></footer>
   </main>
 }

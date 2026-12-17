@@ -19,6 +19,8 @@ export default async function TicketPage({ params }: Props) {
     status: string
     event_name: string
     event_logo_url: string | null
+    brand_primary_color: string
+    brand_secondary_color: string
     event_slug: string
     starts_at: Date
     venue_name: string
@@ -28,7 +30,7 @@ export default async function TicketPage({ params }: Props) {
     cpf: string
     checked_in_at: Date | null
     is_test: boolean
-  }>(`SELECT t.public_code AS code,t.event_id,e.name AS event_name,e.logo_url AS event_logo_url,t.status::text AS status,e.slug AS event_slug,e.starts_at,
+  }>(`SELECT t.public_code AS code,t.event_id,e.name AS event_name,e.logo_url AS event_logo_url,e.brand_primary_color,e.brand_secondary_color,t.status::text AS status,e.slug AS event_slug,e.starts_at,
       e.venue_name,e.venue_address,l.name AS lot_name,p.full_name,p.cpf::text,ci.checked_in_at,e.is_test
     FROM tickets t JOIN events e ON e.id=t.event_id JOIN ticket_lots l ON l.id=t.lot_id
     JOIN participants p ON p.id=t.participant_id LEFT JOIN ticket_checkins ci ON ci.ticket_id=t.id
@@ -49,7 +51,7 @@ export default async function TicketPage({ params }: Props) {
   const testSuffix = ticket.is_test ? ' · EVENTO DE TESTE' : ''
 
   return (
-    <main className="ticket-shell">
+    <main className="ticket-shell" style={{ "--ticket-primary": ticket.brand_primary_color || "#101b38", "--ticket-secondary": ticket.brand_secondary_color || "#4b2355" } as import("react").CSSProperties}>
       <TicketActions />
       <article className={`ticket-paper print-document ${invalid ? 'ticket-invalid' : ''}`}>
         <header className="ticket-header">

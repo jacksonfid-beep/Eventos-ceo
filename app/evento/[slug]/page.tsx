@@ -14,6 +14,9 @@ export default async function PublicEventPage({ params }: Props) {
       slug: string
       category: string
       logo_url: string | null
+      brand_primary_color: string
+      brand_secondary_color: string
+      cover_image_url: string | null
       starts_at: Date
       venue_name: string
       venue_address: string | null
@@ -25,7 +28,7 @@ export default async function PublicEventPage({ params }: Props) {
       timezone: string
       is_test: boolean
       lots: unknown
-    }>(`SELECT e.id,e.name,e.slug,e.category,e.logo_url,e.starts_at,e.venue_name,e.venue_address,e.capacity,
+    }>(`SELECT e.id,e.name,e.slug,e.category,e.logo_url,e.brand_primary_color,e.brand_secondary_color,e.cover_image_url,e.starts_at,e.venue_name,e.venue_address,e.capacity,
         COALESCE((SELECT sum(all_lots.sold_count + all_lots.reserved_count) FROM ticket_lots all_lots WHERE all_lots.event_id=e.id),0)::int AS event_used,
         e.status::text AS status,e.sales_cutoff_at,e.expires_at,e.timezone,e.is_test,
         COALESCE((SELECT json_agg(json_build_object(

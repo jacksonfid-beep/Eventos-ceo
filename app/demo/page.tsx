@@ -13,13 +13,15 @@ export default function DemoPage() {
       <div className="pt-8">
         <PublicEventStore event={{
           id: '00000000-0000-4000-8000-000000000001',
-          name: 'Festival Aurora 2027',
-          slug: 'festival-aurora-2027',
-          category: 'Festival',
-          logo_url: null,
+          name: '[TESTE] Ammazon',
+          slug: 'ammazon',
+          category: 'Evento de teste',
+          logo_url: '/eshow-logo.png',
+          brand_primary_color: '#ff7a00',
+          brand_secondary_color: '#0b1324',
           starts_at: '2027-03-20T21:00:00.000Z',
-          venue_name: 'Arena Aurora',
-          venue_address: 'Av. das Experiências, 100 · Florianópolis/SC',
+          venue_name: 'Prévia de homologação É Show',
+          venue_address: 'Chapecó/SC',
           capacity: 1200,
           event_used: 184,
           status: 'published',
@@ -27,9 +29,9 @@ export default function DemoPage() {
           expires_at: '2027-03-21T06:00:00.000Z',
           timezone: 'America/Sao_Paulo',
           demo: true,
+          is_test: true,
           lots: [
-            { id: '00000000-0000-4000-8000-000000000011', name: '1º lote · pista', price: 89.9, capacity: 400, sold: 184, reserved: 12, active: true },
-            { id: '00000000-0000-4000-8000-000000000012', name: 'Área premium', price: 159.9, capacity: 200, sold: 66, reserved: 4, active: true },
+            { id: '00000000-0000-4000-8000-000000000011', name: 'Ingresso de teste', price: 0, capacity: 400, sold: 0, reserved: 0, active: true },
           ],
         }} />
       </div>

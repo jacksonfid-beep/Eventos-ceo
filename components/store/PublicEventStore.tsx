@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, type CSSProperties, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import { generateTestCpf, isValidCpf, normalizeCpf } from '@/lib/validation'
 import { formatBrasiliaDateTime } from '@/lib/horario-brasilia'
@@ -12,6 +12,9 @@ type Event = {
   slug: string
   category: string
   logo_url: string | null
+  brand_primary_color?: string
+  brand_secondary_color?: string
+  cover_image_url?: string | null
   starts_at: string
   venue_name: string
   venue_address: string | null
@@ -112,26 +115,28 @@ export function PublicEventStore({ event }: { event: Event }) {
 
   const saleLabel = event.sales_cutoff_at ? formatBrasiliaDateTime(event.sales_cutoff_at) : 'Sem corte configurado'
   const total = (Number(lot?.price) || 0) * quantity
+  const primary = event.brand_primary_color || '#fbbf24'
+  const secondary = event.brand_secondary_color || '#f97316'
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
+    <main className="min-h-screen bg-[#07111f] text-slate-100" style={{ "--event-primary": primary, "--event-secondary": secondary } as CSSProperties}>
       <div className="mx-auto max-w-5xl px-4 py-8 sm:py-14">
         {event.is_test && <p role="status" className="mb-6 rounded-xl border border-sky-400/30 bg-sky-400/10 p-3 text-xs leading-5 text-sky-100"><b>EVENTO DE TESTE</b> · A compra é simulada: o pagamento é aprovado na hora, nenhum valor é cobrado e o Mercado Pago não é usado. Use o botão &quot;Gerar CPF de teste&quot; em cada ingresso.</p>}
-        <header className="mb-8 flex items-center justify-between">
-          <a href="/" className="leading-tight"><b className="block text-xs font-semibold tracking-wide text-slate-300">É Show</b><small className="mt-0.5 block text-[9px] text-slate-500">Soluções em eventos e ingressos</small></a>
-          <span className="rounded-full border border-slate-800 px-3 py-1 text-[10px] text-slate-500">Compra pública</span>
+        <header className="mb-8 flex items-center justify-between rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3 shadow-2xl backdrop-blur sm:px-5">
+          <a href="/" className="flex items-center gap-3 leading-tight"><img src="/eshow-logo.png" alt="É Show" className="h-10 w-auto object-contain" /><span><b className="block text-xs font-extrabold tracking-[.16em] text-white">É SHOW</b><small className="mt-0.5 block text-[9px] uppercase tracking-wider text-slate-400">Soluções em eventos</small></span></a>
+          <span className="rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-wider" style={{ borderColor: `${primary}66`, color: primary, backgroundColor: `${primary}12` }}>Ingressos</span>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_.85fr]">
-          <section className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-950 p-6 sm:p-9">
+          <section className="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-950 p-6 sm:p-9">{event.cover_image_url && <div className="pointer-events-none absolute inset-x-0 top-0 h-36 opacity-30"><img src={event.cover_image_url} alt="" className="h-full w-full object-cover" /></div>}<div className="relative">
             <div className="mb-5 flex items-center gap-3">
-              <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-950 p-1.5 shadow-lg">
+              <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-950 p-1.5 shadow-lg" style={{ borderColor: primary }}>
                 {event.logo_url ? <Image src={event.logo_url} alt={`Logo do evento ${event.name}`} width={56} height={56} unoptimized className="h-full w-full object-contain" /> : <span aria-hidden="true" className="flex size-full items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 font-serif text-2xl font-black text-slate-950">{event.name.trim().charAt(0).toUpperCase()}</span>}
               </div>
               <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Apresentado por</p><p className="mt-1 max-w-[230px] truncate text-sm font-semibold text-slate-200">{event.name}</p></div>
             </div>
-            <span className="rounded-md border border-amber-400/20 bg-amber-400/5 px-2 py-1 text-[10px] uppercase tracking-wider text-amber-300">{event.category}</span>
-            <h1 className="mt-5 text-3xl font-semibold leading-tight sm:text-4xl">{event.name}</h1>
+            <span className="rounded-md border px-2 py-1 text-[10px] uppercase tracking-wider" style={{ borderColor: `${primary}66`, color: primary, backgroundColor: `${primary}12` }}>{event.category}</span>
+            <h1 className="mt-5 text-3xl font-semibold leading-tight sm:text-4xl" style={{ color: primary }}>{event.name}</h1>
             <p className="mt-4 text-sm text-slate-400">{new Date(event.starts_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'long', timeStyle: 'short' })} · horário de Brasília</p>
             <p className="mt-2 text-sm text-slate-400">{event.venue_name}{event.venue_address ? ` · ${event.venue_address}` : ''}</p>
             <div className="mt-8 border-t border-slate-800 pt-4">
@@ -140,9 +145,10 @@ export function PublicEventStore({ event }: { event: Event }) {
               <p className="mt-3 text-[11px] leading-5 text-slate-600">Após o corte, novas compras online são bloqueadas. O evento e seus serviços de Portaria e Bar seguem ativos.</p>
             </div>
             {stopped && <p role="status" className="mt-6 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-200">{expired ? 'Este evento expirou.' : 'VENDAS ENCERRADAS · Não é mais possível comprar ingressos online.'}</p>}
+            </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
+          <section className="rounded-2xl border border-white/10 bg-white/[.06] p-5 shadow-2xl backdrop-blur sm:p-7">
             <h2 className="text-lg font-semibold">Escolha seus ingressos</h2>
             <p className="mt-1 text-xs text-slate-500">Cada ingresso será nominal e precisa de um CPF válido diferente.</p>
             <form onSubmit={submit} className="mt-5 space-y-4">
@@ -186,13 +192,13 @@ export function PublicEventStore({ event }: { event: Event }) {
                 {([['pix', 'Pix'], ['credit_card', 'Cartão de crédito']] as const).map(([method, label]) => <button
                   type="button" key={method} aria-pressed={paymentMethod === method}
                   onClick={() => setPaymentMethod(method)}
-                  className={`rounded-lg border px-3 py-2.5 text-xs ${paymentMethod === method ? 'border-amber-500/50 bg-amber-500/10 text-amber-300' : 'border-slate-800 text-slate-400'}`}
+                  className={`rounded-lg border px-3 py-2.5 text-xs ${paymentMethod === method ? 'text-white' : 'border-slate-800 text-slate-400'}`} style={paymentMethod === method ? { borderColor: primary, backgroundColor: `${primary}1a` } : undefined}
                 >{label}</button>)}
               </div>
 
               <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-sm"><span className="text-slate-400">Total</span><b className="font-mono">{money(total)}</b></div>
               {error && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>}
-              <button disabled={!canBuy || loading} className="w-full rounded-lg bg-amber-400 py-3.5 text-xs font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">
+              <button disabled={!canBuy || loading} className="w-full rounded-lg py-3.5 text-xs font-black uppercase tracking-[.12em] text-slate-950 shadow-lg transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40" style={{ backgroundColor: primary }}>
                 {loading ? 'Preparando checkout…' : stopped ? 'Vendas encerradas' : `Continuar para pagamento · ${money(total)}`}
               </button>
               <p className="text-center text-[9px] leading-4 text-slate-600">Pagamento processado pelo Mercado Pago quando o checkout estiver habilitado. A opção desejada é aplicada à preferência; o saldo em conta pode permanecer disponível conforme as regras do Mercado Pago.</p>
