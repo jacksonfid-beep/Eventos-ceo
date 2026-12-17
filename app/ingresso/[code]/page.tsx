@@ -51,7 +51,7 @@ export default async function TicketPage({ params }: Props) {
   return (
     <main className="ticket-shell">
       <TicketActions />
-      <article className={`ticket-paper ${invalid ? 'ticket-invalid' : ''}`}>
+      <article className={`ticket-paper print-document ${invalid ? 'ticket-invalid' : ''}`}>
         <header className="ticket-header">
           <div className="ticket-title-block">{ticket.event_logo_url ? <img className="ticket-event-logo" src={ticket.event_logo_url} alt={`Logo de ${ticket.event_name}`} /> : <div className="ticket-event-logo ticket-event-logo-fallback" aria-hidden="true">{ticket.event_name.trim().charAt(0).toUpperCase()}</div>}<div><p className="ticket-eyebrow">E-TICKET NOMINAL</p><h1>{ticket.event_name}</h1><p className="ticket-status">{statusLabel}{testSuffix}</p></div></div>
           <div className="ticket-qr"><img src={qrDataUrl} alt="QR Code do ingresso" /><small>Apresente este QR Code na entrada</small></div>
